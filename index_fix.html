@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bài giảng Scratch</title>
+
+<style>
+body {
+    margin: 0;
+    overflow: hidden;
+    background: #000;
+    font-family: Arial, sans-serif;
+}
+
+.video-container {
+    width: 100vw;
+    height: 100vh;
+    background: #000;
+}
+
+video {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background: #000;
+}
+
+#studentBox {
+    position: fixed;
+    inset: 0;
+    background: linear-gradient(135deg, #e8f7ff, #ffffff);
+    z-index: 999999;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+#studentBox .box {
+    width: 420px;
+    background: white;
+    padding: 35px;
+    border-radius: 18px;
+    text-align: center;
+    box-shadow: 0 8px 25px rgba(0,0,0,0.18);
+}
+
+#studentBox h2 {
+    margin-bottom: 25px;
+    color: #1b4f72;
+}
+
+#studentBox input {
+    width: 90%;
+    padding: 14px;
+    margin: 10px 0;
+    font-size: 18px;
+    border: 1px solid #ccc;
+    border-radius: 10px;
+}
+
+#studentBox button {
+    margin-top: 18px;
+    padding: 14px 28px;
+    font-size: 18px;
+    border: none;
+    border-radius: 10px;
+    background: #28cc59;
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+#gameModal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    background: #ffffff;
+    z-index: 9999;
+}
+
+#gameFrame {
+    width: 100vw;
+    height: 100vh;
+    border: none;
+}
+
+#quizModal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.8);
+    z-index: 99999;
+    justify-content: center;
+    align-items: center;
+}
+
+#quizContainer {
+    width: 90%;
+}
+</style>
+</head>
+
+<body>
+
+<iframe name="hiddenFrame" style="display:none;"></iframe>
+
+<div id="studentBox">
+    <div class="box">
+        <h2>Thông tin học sinh</h2>
+
+        <input id="studentName" placeholder="Nhập họ tên">
+
+        <input id="studentClass" placeholder="Nhập lớp">
+
+        <button onclick="startLesson()">
+            Bắt đầu học
+        </button>
+    </div>
+</div>
+
+<div class="video-container">
+    <video id="lessonVideo" controls>
+        <source src="video/videobai14.mp4" type="video/mp4">
+    </video>
+</div>
+
+<div id="gameModal">
+    <iframe id="gameFrame" src="game/ScratchWorm.html"></iframe>
+</div>
+
+<div id="quizModal">
+    <div id="quizContainer"></div>
+</div>
+
+<script>
+const GOOGLE_SHEET_URL =
+"https://script.google.com/macros/s/AKfycbytxwA433SJtU1hUHDadgjdZHyOzjhiOoFbPSbZtV8aiI_QFMlHqDdX--IIWXKqdPzi/exec";
+
+const video = document.getElementById("lessonVideo");
+const gameModal = document.getElementById("gameModal");
+const quizModal = document.getElementById("quizModal");
+const quizContainer = document.getElementById("quizContainer");
+
+const checkpoints = {
+    quiz1: false,
+    quiz2: false,
+    game: false
+};
+
+let quiz1Score = 0;
+let quiz2Score = 0;
+let gameScore = 0;
+
+const QUIZ1_TIME = 114;
+const QUIZ2_TIME = 202;
+const GAME_TIME  = 273;
+
+function startLesson() {
+    const name = document.getElementById("studentName").value.trim();
+    const className = document.getElementById("studentClass").value.trim();
+
+    if (name === "" || className === "") {
+        alert("Em hãy nhập đầy đủ họ tên và lớp!");
+        return;
+    }
+
+    localStorage.setItem("studentName", name);
+    localStorage.setItem("studentClass", className);
+    localStorage.setItem("quiz1Score", 0);
+    localStorage.setItem("quiz2Score", 0);
+    localStorage.setItem("gameScore", 0);
+
+    quiz1Score = 0;
+    quiz2Score = 0;
+    gameScore = 0;
+
+    checkpoints.quiz1 = false;
+    checkpoints.quiz2 = false;
+    checkpoints.game = false;
+
+    document.getElementById("studentBox").style.display = "none";
+    video.currentTime = 0;
+    video.play();
+}
+
+const quiz1Questions = [
+{question:"Mỗi lệnh trong Scratch được dùng để làm gì?",options:["Trang trí màn hình cho đẹp hơn","Điều khiển nhân vật thực hiện hành động nào đó","Vẽ hình nền máy tính","Thay đổi màu giao diện Windows"],answer:1},
+{question:"Khi muốn nhân vật di chuyển, chúng ta cần phải sử dụng?",options:["Hình nền","Âm thanh","Lệnh","Chuột"],answer:2},
+{question:"Phát biểu nào sau đây là đúng về lệnh?",options:["Lệnh là trò chơi điện tử hấp dẫn","Lệnh là chỉ dẫn giúp máy tính hoặc nhân vật thực hiện hành động","Lệnh là hình ảnh sống động","Lệnh là màu sắc rực rỡ trang trí"],answer:1},
+{question:"Nếu không có lệnh, nhân vật trong Scratch sẽ như thế nào?",options:["Tự hoạt động theo ý mình","Không biết phải làm gì","Tự tạo trò chơi","Tự đổi màu"],answer:1},
+{question:"Lệnh giúp nhân vật thực hiện các hành động theo yêu cầu của người lập trình.",options:["Đúng","Sai"],answer:0},
+{question:"Trong Scratch, lệnh có thể giúp nhân vật:",options:["Di chuyển","Nói chuyện","Phát âm thanh","Tất cả các đáp án trên"],answer:3},
+{question:"Lệnh là những ______ giúp máy tính thực hiện một công việc nào đó.",options:["Bài hát","Chỉ dẫn","Hình ảnh","Trò chơi"],answer:1},
+{question:"Mục đích của thao tác kéo một lệnh vào vùng lập trình là gì?",options:["Để trang trí","Để điều khiển nhân vật","Để đổi tên dự án","Để thoát chương trình"],answer:1},
+{question:"Ví dụ nào sau đây có thể là một lệnh trong Scratch?",options:["Di chuyển 10 bước","Bút chì","Màn hình","Loa"],answer:0},
+{question:"Theo em, lệnh giống với ý nào nhất dưới đây?",options:["Một bức tranh","Một quyển sách","Một mệnh lệnh hoặc yêu cầu thực hiện công việc","Một chiếc bàn"],answer:2}
+];
+
+const quiz2Questions = [
+{question:"Nhóm lệnh là gì?",options:["Một lệnh duy nhất","Tập hợp các lệnh có cùng chức năng","Một trò chơi","Một nhân vật"],answer:1},
+{question:"Các nhóm lệnh trong Scratch thường được phân biệt bằng:",options:["Kích thước","Âm thanh","Màu sắc","Hình nền"],answer:2},
+{question:"Nhóm lệnh Chuyển động có màu gì?",options:["Xanh dương","Cam","Tím","Đỏ"],answer:0},
+{question:"Nhóm lệnh Điều khiển được biểu diễn bằng màu gì?",options:["Xanh lá","Đỏ","Cam","Tím"],answer:2},
+{question:"Khối lệnh là gì?",options:["Một lệnh đơn lẻ","Một nhóm nhân vật","Nhiều lệnh được ghép lại thành chuỗi hoạt động","Một hình nền"],answer:2},
+{question:"Các lệnh trong một khối lệnh sẽ được thực hiện theo thứ tự nào?",options:["Từ dưới lên trên","Ngẫu nhiên","Từ trên xuống dưới","Từ trái sang phải"],answer:2},
+{question:"Các lệnh trong một khối lệnh bắt buộc phải thuộc cùng một nhóm lệnh.",options:["Đúng","Sai"],answer:1},
+{question:"Điểm khác nhau giữa nhóm lệnh và khối lệnh là gì?",options:["Không có khác biệt","Nhóm lệnh là tập hợp các lệnh cùng chức năng, còn khối lệnh là các lệnh được ghép lại để tạo chương trình","Nhóm lệnh lớn hơn khối lệnh","Khối lệnh là tên gọi khác của nhóm lệnh"],answer:1},
+{question:"Khi ghép nhiều lệnh lại với nhau để nhân vật thực hiện liên tiếp nhiều hành động, ta đang tạo:",options:["Hình nền","Nhóm lệnh","Khối lệnh","Nhân vật"],answer:2},
+{question:"Nếu muốn nhân vật vừa di chuyển vừa nói chuyện, em có thể:",options:["Dùng một lệnh duy nhất","Tạo một khối lệnh gồm nhiều lệnh khác nhau","Đổi màu Scratch","Thêm hình nền"],answer:1}
+];
+
+video.addEventListener("timeupdate", function () {
+    if (video.currentTime >= QUIZ1_TIME && !checkpoints.quiz1) {
+        checkpoints.quiz1 = true;
+        video.pause();
+        startQuiz1();
+        return;
+    }
+
+    if (video.currentTime >= QUIZ2_TIME && !checkpoints.quiz2) {
+        checkpoints.quiz2 = true;
+        video.pause();
+        startQuiz2();
+        return;
+    }
+
+    if (video.currentTime >= GAME_TIME && !checkpoints.game) {
+        checkpoints.game = true;
+        video.pause();
+        video.style.display = "none";
+        gameModal.style.display = "block";
+        return;
+    }
+});
+
+function finishQuiz() {
+    quizModal.style.display = "none";
+    video.play();
+}
+
+let currentQuestion = 0;
+
+function startQuiz1() {
+    currentQuestion = 0;
+    quiz1Score = 0;
+    showQuestion1();
+}
+
+function showQuestion1() {
+    const q = quiz1Questions[currentQuestion];
+
+    let html = `
+    <div style="max-width:900px;margin:auto;background:white;padding:30px;border-radius:12px;">
+        <h2>Câu ${currentQuestion + 1}/10</h2>
+        <p style="font-size:22px;margin-bottom:20px;">${q.question}</p>
+    `;
+
+    q.options.forEach((op, index) => {
+        html += `
+        <div style="margin:12px 0;font-size:20px;">
+            <label>
+                <input type="radio" name="answer" value="${index}">
+                ${op}
+            </label>
+        </div>`;
+    });
+
+    html += `
+        <button onclick="submitQuestion1()" style="margin-top:20px;padding:12px 24px;font-size:18px;">
+            Trả lời
+        </button>
+    </div>`;
+
+    quizContainer.innerHTML = html;
+    quizModal.style.display = "flex";
+}
+
+function submitQuestion1() {
+    const selected = document.querySelector('input[name="answer"]:checked');
+
+    if (!selected) {
+        alert("Em hãy chọn một đáp án đúng!");
+        return;
+    }
+
+    if (parseInt(selected.value) === quiz1Questions[currentQuestion].answer) {
+        quiz1Score++;
+    }
+
+    currentQuestion++;
+
+    if (currentQuestion < quiz1Questions.length) {
+        showQuestion1();
+    } else {
+        localStorage.setItem("quiz1Score", quiz1Score);
+
+        quizContainer.innerHTML = `
+        <div style="background:white;padding:40px;border-radius:12px;text-align:center;max-width:700px;margin:auto;">
+            <h2>Hoàn thành Quiz 1</h2>
+            <h3>Điểm: ${quiz1Score}/10</h3>
+            <button onclick="finishQuiz()" style="padding:12px 24px;font-size:18px;">
+                Tiếp tục học
+            </button>
+        </div>`;
+    }
+}
+
+let currentQuestion2 = 0;
+
+function startQuiz2() {
+    currentQuestion2 = 0;
+    quiz2Score = 0;
+    showQuestion2();
+}
+
+function showQuestion2() {
+    const q = quiz2Questions[currentQuestion2];
+
+    let html = `
+    <div style="max-width:900px;margin:auto;background:white;padding:30px;border-radius:12px;">
+        <h2>Câu ${currentQuestion2 + 1}/10</h2>
+        <p style="font-size:22px;margin-bottom:20px;">${q.question}</p>
+    `;
+
+    q.options.forEach((op, index) => {
+        html += `
+        <div style="margin:12px 0;font-size:20px;">
+            <label>
+                <input type="radio" name="answer2" value="${index}">
+                ${op}
+            </label>
+        </div>`;
+    });
+
+    html += `
+        <button onclick="submitQuestion2()" style="margin-top:20px;padding:12px 24px;font-size:18px;">
+            Trả lời
+        </button>
+    </div>`;
+
+    quizContainer.innerHTML = html;
+    quizModal.style.display = "flex";
+}
+
+function submitQuestion2() {
+    const selected = document.querySelector('input[name="answer2"]:checked');
+
+    if (!selected) {
+        alert("Em hãy chọn một đáp án!");
+        return;
+    }
+
+    if (parseInt(selected.value) === quiz2Questions[currentQuestion2].answer) {
+        quiz2Score++;
+    }
+
+    currentQuestion2++;
+
+    if (currentQuestion2 < quiz2Questions.length) {
+        showQuestion2();
+    } else {
+        localStorage.setItem("quiz2Score", quiz2Score);
+
+        quizContainer.innerHTML = `
+        <div style="background:white;padding:40px;border-radius:12px;text-align:center;max-width:700px;margin:auto;">
+            <h2>Hoàn thành Quiz 2</h2>
+            <h3>Điểm: ${quiz2Score}/10</h3>
+            <button onclick="finishQuiz()" style="padding:12px 24px;font-size:18px;">
+                Tiếp tục học
+            </button>
+        </div>`;
+    }
+}
+
+window.addEventListener("message", function(event) {
+    if (event.data && event.data.type === "GAME_COMPLETE") {
+        gameModal.style.display = "none";
+        video.style.display = "block";
+
+        gameScore = Number(event.data.score) || 10;
+        localStorage.setItem("gameScore", gameScore);
+
+        showFinalResult();
+    }
+});
+
+function showFinalResult() {
+    const total = quiz1Score + quiz2Score + gameScore;
+
+    localStorage.setItem("quiz1Score", quiz1Score);
+    localStorage.setItem("quiz2Score", quiz2Score);
+    localStorage.setItem("gameScore", gameScore);
+
+    saveScoreToSheet();
+
+    quizContainer.innerHTML = `
+    <div style="background:white;max-width:700px;margin:auto;padding:40px;border-radius:12px;text-align:center;">
+        <h1>KẾT QUẢ HOẠT ĐỘNG</h1>
+
+        <p>Họ tên: ${localStorage.getItem("studentName")}</p>
+        <p>Lớp: ${localStorage.getItem("studentClass")}</p>
+
+        <hr>
+
+        <p>Quiz 1: ${quiz1Score}/10</p>
+        <p>Quiz 2: ${quiz2Score}/10</p>
+        <p>Game: ${gameScore}/10</p>
+
+        <hr>
+
+        <h2>Tổng điểm: ${total}/30</h2>
+
+        <button onclick="continueVideoAfterResult()" style="margin-top:25px;padding:14px 28px;font-size:18px;border:none;border-radius:10px;background:#28CC59;color:white;font-weight:bold;cursor:pointer;">
+            Tiếp tục xem video
+        </button>
+    </div>`;
+
+    quizModal.style.display = "flex";
+}
+
+function continueVideoAfterResult() {
+    quizModal.style.display = "none";
+    video.style.display = "block";
+    video.play();
+}
+
+function saveScoreToSheet() {
+    const name = localStorage.getItem("studentName") || "Chưa nhập tên";
+    const className = localStorage.getItem("studentClass") || "Chưa nhập lớp";
+
+    const quiz1 = Number(localStorage.getItem("quiz1Score")) || 0;
+    const quiz2 = Number(localStorage.getItem("quiz2Score")) || 0;
+    const game = Number(localStorage.getItem("gameScore")) || 0;
+
+    const total = quiz1 + quiz2 + game;
+
+    const form = document.createElement("form");
+    form.method = "POST";
+    form.action = GOOGLE_SHEET_URL;
+    form.target = "hiddenFrame";
+
+    const input = document.createElement("input");
+    input.type = "hidden";
+    input.name = "data";
+    input.value = JSON.stringify({
+        name: name,
+        className: className,
+        quiz1: quiz1,
+        quiz2: quiz2,
+        game: game,
+        total: total
+    });
+
+    form.appendChild(input);
+    document.body.appendChild(form);
+    form.submit();
+    document.body.removeChild(form);
+}
+</script>
+
+</body>
+</html>
