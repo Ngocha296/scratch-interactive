@@ -19,10 +19,9 @@ body {
     background: #000;
 }
 
-video {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
+#lessonVideo {
+    width: 100vw;
+    height: 100vh;
     background: #000;
 }
 
@@ -110,21 +109,14 @@ video {
 <div id="studentBox">
     <div class="box">
         <h2>Thông tin học sinh</h2>
-
         <input id="studentName" placeholder="Nhập họ tên">
-
         <input id="studentClass" placeholder="Nhập lớp">
-
-        <button onclick="startLesson()">
-            Bắt đầu học
-        </button>
+        <button onclick="startLesson()">Bắt đầu học</button>
     </div>
 </div>
 
 <div class="video-container">
-    <video id="lessonVideo" controls>
-        <source src="video/videobai14.mp4" type="video/mp4">
-    </video>
+    <div id="lessonVideo"></div>
 </div>
 
 <div id="gameModal">
@@ -135,11 +127,15 @@ video {
     <div id="quizContainer"></div>
 </div>
 
+<script src="https://www.youtube.com/iframe_api"></script>
+
 <script>
 const GOOGLE_SHEET_URL =
 "https://script.google.com/macros/s/AKfycbzZnITiHgBRz7HHWBh5kFa4ZNp5obbwBHJnj0F-WI6jgLBQW4yJ-BYt-BOBzykKI-SD/exec";
 
-const video = document.getElementById("lessonVideo");
+let player;
+let checkTimer = null;
+
 const gameModal = document.getElementById("gameModal");
 const quizModal = document.getElementById("quizModal");
 const quizContainer = document.getElementById("quizContainer");
@@ -155,9 +151,26 @@ let quiz2Score = 0;
 let gameScore = 0;
 let quiz1Wrong = [];
 let quiz2Wrong = [];
+
 const QUIZ1_TIME = 114;
 const QUIZ2_TIME = 202;
 const GAME_TIME  = 273;
+
+function onYouTubeIframeAPIReady() {
+    player = new YT.Player("lessonVideo", {
+        videoId: "_Fw7pK6vffY",
+        playerVars: {
+            controls: 1,
+            rel: 0,
+            modestbranding: 1
+        },
+        events: {
+            onReady: function () {
+                console.log("YouTube video đã sẵn sàng");
+            }
+        }
+    });
+}
 
 function startLesson() {
     const name = document.getElementById("studentName").value.trim();
@@ -173,22 +186,54 @@ function startLesson() {
     localStorage.setItem("quiz1Score", 0);
     localStorage.setItem("quiz2Score", 0);
     localStorage.setItem("gameScore", 0);
+    localStorage.setItem("quiz1Wrong", JSON.stringify([]));
+    localStorage.setItem("quiz2Wrong", JSON.stringify([]));
 
     quiz1Score = 0;
     quiz2Score = 0;
     gameScore = 0;
-quiz1Wrong = [];
-quiz2Wrong = [];
+    quiz1Wrong = [];
+    quiz2Wrong = [];
 
-localStorage.setItem("quiz1Wrong", JSON.stringify([]));
-localStorage.setItem("quiz2Wrong", JSON.stringify([]));
     checkpoints.quiz1 = false;
     checkpoints.quiz2 = false;
     checkpoints.game = false;
 
     document.getElementById("studentBox").style.display = "none";
-    video.currentTime = 0;
-    video.play();
+
+    player.seekTo(0);
+    player.playVideo();
+
+    if (checkTimer) clearInterval(checkTimer);
+    checkTimer = setInterval(checkVideoTime, 500);
+}
+
+function checkVideoTime() {
+    if (!player || typeof player.getCurrentTime !== "function") return;
+
+    const currentTime = player.getCurrentTime();
+
+    if (currentTime >= QUIZ1_TIME && !checkpoints.quiz1) {
+        checkpoints.quiz1 = true;
+        player.pauseVideo();
+        startQuiz1();
+        return;
+    }
+
+    if (currentTime >= QUIZ2_TIME && !checkpoints.quiz2) {
+        checkpoints.quiz2 = true;
+        player.pauseVideo();
+        startQuiz2();
+        return;
+    }
+
+    if (currentTime >= GAME_TIME && !checkpoints.game) {
+        checkpoints.game = true;
+        player.pauseVideo();
+        document.getElementById("lessonVideo").style.display = "none";
+        gameModal.style.display = "block";
+        return;
+    }
 }
 
 const quiz1Questions = [
@@ -217,33 +262,9 @@ const quiz2Questions = [
 {question:"Nếu muốn nhân vật vừa di chuyển vừa nói chuyện, em có thể:",options:["Dùng một lệnh duy nhất","Tạo một khối lệnh gồm nhiều lệnh khác nhau","Đổi màu Scratch","Thêm hình nền"],answer:1}
 ];
 
-video.addEventListener("timeupdate", function () {
-    if (video.currentTime >= QUIZ1_TIME && !checkpoints.quiz1) {
-        checkpoints.quiz1 = true;
-        video.pause();
-        startQuiz1();
-        return;
-    }
-
-    if (video.currentTime >= QUIZ2_TIME && !checkpoints.quiz2) {
-        checkpoints.quiz2 = true;
-        video.pause();
-        startQuiz2();
-        return;
-    }
-
-    if (video.currentTime >= GAME_TIME && !checkpoints.game) {
-        checkpoints.game = true;
-        video.pause();
-        video.style.display = "none";
-        gameModal.style.display = "block";
-        return;
-    }
-});
-
 function finishQuiz() {
     quizModal.style.display = "none";
-    video.play();
+    player.playVideo();
 }
 
 let currentQuestion = 0;
@@ -325,6 +346,7 @@ function submitQuestion1() {
         </button>
     </div>`;
 }
+
 function nextQuestion1() {
     currentQuestion++;
 
@@ -344,6 +366,7 @@ function nextQuestion1() {
         </div>`;
     }
 }
+
 let currentQuestion2 = 0;
 
 function startQuiz2() {
@@ -423,6 +446,7 @@ function submitQuestion2() {
         </button>
     </div>`;
 }
+
 function nextQuestion2() {
     currentQuestion2++;
 
@@ -442,10 +466,11 @@ function nextQuestion2() {
         </div>`;
     }
 }
+
 window.addEventListener("message", function(event) {
     if (event.data && event.data.type === "GAME_COMPLETE") {
         gameModal.style.display = "none";
-        video.style.display = "block";
+        document.getElementById("lessonVideo").style.display = "block";
 
         gameScore = Number(event.data.score) || 10;
         localStorage.setItem("gameScore", gameScore);
@@ -490,8 +515,8 @@ function showFinalResult() {
 
 function continueVideoAfterResult() {
     quizModal.style.display = "none";
-    video.style.display = "block";
-    video.play();
+    document.getElementById("lessonVideo").style.display = "block";
+    player.playVideo();
 }
 
 function saveScoreToSheet() {
@@ -513,15 +538,15 @@ function saveScoreToSheet() {
     input.type = "hidden";
     input.name = "data";
     input.value = JSON.stringify({
-    name: name,
-    className: className,
-    quiz1: quiz1,
-    quiz2: quiz2,
-    game: game,
-    total: total,
-    quiz1Wrong: JSON.parse(localStorage.getItem("quiz1Wrong") || "[]"),
-    quiz2Wrong: JSON.parse(localStorage.getItem("quiz2Wrong") || "[]")
-});
+        name: name,
+        className: className,
+        quiz1: quiz1,
+        quiz2: quiz2,
+        game: game,
+        total: total,
+        quiz1Wrong: JSON.parse(localStorage.getItem("quiz1Wrong") || "[]"),
+        quiz2Wrong: JSON.parse(localStorage.getItem("quiz2Wrong") || "[]")
+    });
 
     form.appendChild(input);
     document.body.appendChild(form);
